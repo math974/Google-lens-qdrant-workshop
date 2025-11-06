@@ -1,0 +1,33 @@
+version: "3.9"
+
+services:
+  qdrant:
+    image: qdrant/qdrant:v1.11.8
+    container_name: qdrant
+    restart: unless-stopped
+    ports:
+      - "6333:6333"  # HTTP API
+      - "6334:6334"  # gRPC (optionnel)
+    volumes:
+      - qdrant_data:/qdrant/storage
+
+  app:
+    build: .
+    container_name: visual-search-app
+    restart: unless-stopped
+    depends_on:
+      - qdrant
+    ports:
+      - "8501:8501"  # Streamlit
+    env_file:
+      - .env
+    environment:
+      # Forcer l'app à utiliser Qdrant local (surcharge si .env définit une URL cloud)
+      - QDRANT_URL=http://qdrant:6333
+      - DATASET_DIR=/data/dataset
+    volumes:
+      # Montez votre dataset local ici (modifiez le chemin hôte à gauche)
+      - ./data/dataset:/data/dataset:ro
+
+volumes:
+  qdrant_data:
